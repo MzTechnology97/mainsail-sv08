@@ -84,6 +84,7 @@ import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import AfcPanel from '@/components/panels/AfcPanel.vue'
 import CfsPanel from '@/components/panels/CfsPanel.vue'
+import AcePanel from '@/components/panels/AcePanel.vue'
 import ExtruderControlPanel from '@/components/panels/ExtruderControlPanel.vue'
 import DashboardMixin from '@/components/mixins/dashboard'
 import KlippyStatePanel from '@/components/panels/KlippyStatePanel.vue'
@@ -106,6 +107,7 @@ import WebcamPanel from '@/components/panels/WebcamPanel.vue'
     components: {
         AfcPanel,
         CfsPanel,
+        AcePanel,
         MotorsPanel,
         ExtruderControlPanel,
         KlippyStatePanel,
