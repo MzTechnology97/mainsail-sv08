@@ -158,6 +158,9 @@ export const getDefaultState = (): GuiState => {
         cfs: {
             customBrands: [],
         },
+        ace: {
+            filaments: [],
+        },
         navigation: {
             entries: [],
         },

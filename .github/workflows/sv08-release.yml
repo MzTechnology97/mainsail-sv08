@@ -1,0 +1,62 @@
+name: SV08 build
+
+# Publishes a prebuilt mainsail.zip for every push to develop, so Moonraker's
+# update manager ([update_manager mainsail] type: web, channel: beta,
+# repo: MzTechnology97/mainsail-sv08) can install this fork on the SV08.
+
+on:
+  push:
+    branches: [develop]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sv08-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'MzTechnology97/mainsail-sv08'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch repo
+        uses: actions/checkout@v6
+
+      - name: Install node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npx vite build
+
+      - name: Package
+        id: package
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}-sv08.${{ github.run_number }}"
+          # Moonraker matches release_info.json against the configured repo.
+          printf '{"project_name":"mainsail-sv08","project_owner":"MzTechnology97","version":"%s"}\n' "$tag" \
+            > dist/release_info.json
+          (cd dist && zip -qr ../mainsail.zip ./ -x '**.DS_Store')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "${{ steps.package.outputs.tag }}" mainsail.zip \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Mainsail SV08 ${{ steps.package.outputs.tag }}" \
+            --notes "Automatic build of develop at ${GITHUB_SHA::8}: Mainsail for the Sovol SV08 with Anycubic ACE Pro management."

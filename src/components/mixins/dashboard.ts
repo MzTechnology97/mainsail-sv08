@@ -18,6 +18,7 @@ import {
     mdiAdjust,
     mdiMulticast,
     mdiPackageVariantClosed,
+    mdiTrayFull,
 } from '@mdi/js'
 import { afcIconLogo } from '@/plugins/afcIcons'
 
@@ -81,6 +82,8 @@ export default class DashboardMixin extends BaseMixin {
                 return mdiMulticast
             case 'afc':
                 return afcIconLogo
+            case 'ace':
+                return mdiTrayFull
             case 'cfs':
                 return mdiPackageVariantClosed
             case 'motors':

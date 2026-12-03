@@ -84,6 +84,10 @@ export const getters: GetterTree<GuiState, RootState> = {
             allPanels = allPanels.filter((name) => name !== 'afc')
         }
 
+        if (!rootState.printer?.ace) {
+            allPanels = allPanels.filter((name) => name !== 'ace')
+        }
+
         if (!rootState.printer?.box) {
             allPanels = allPanels.filter((name) => name !== 'cfs')
         }

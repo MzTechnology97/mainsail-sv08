@@ -110,6 +110,7 @@ export const maxGcodeHistory = 50
  */
 export const allDashboardPanels = [
     'afc',
+    'ace',
     'cfs',
     'toolhead-control',
     'extruder-control',
