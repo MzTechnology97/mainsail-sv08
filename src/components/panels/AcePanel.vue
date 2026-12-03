@@ -72,7 +72,9 @@
 
             <div v-for="inst in instances" :key="inst.instance" class="ace-unit">
                 <div class="ace-unit-head">
-                    <span class="font-weight-bold">{{ instances.length > 1 ? `ACE ${inst.instance}` : 'ACE Pro' }}</span>
+                    <span class="font-weight-bold">
+                        {{ instances.length > 1 ? `ACE ${inst.instance}` : 'ACE Pro' }}
+                    </span>
                     <v-chip x-small :color="inst.connection_state === 'connected' ? 'success' : 'error'" class="ml-2">
                         {{ inst.connection_state || 'unknown' }}
                     </v-chip>
@@ -82,6 +84,22 @@
                         <template v-if="inst.temp !== undefined">· {{ inst.temp }}°C</template>
                         <template v-if="inst.humidity !== undefined">· {{ inst.humidity }}%</template>
                     </span>
+                </div>
+
+                <div v-if="hasRfidJobs(inst)" class="d-flex align-center flex-wrap mb-2">
+                    <v-btn
+                        small
+                        text
+                        :disabled="!canScanRfid(inst)"
+                        :loading="loadings.includes(`ace_rfid_scan_${inst.instance}`)"
+                        @click="scanRfid(inst)">
+                        <v-icon small left>{{ mdiNfcVariant }}</v-icon>
+                        Scan all RFID
+                    </v-btn>
+                    <v-btn small text @click="send(`ACE_RFID_STATUS INSTANCE=${inst.instance}`, 'ace_rfid_status')">
+                        Status
+                    </v-btn>
+                    <span class="text-caption text--secondary">{{ rfidJobSummary(inst) }}</span>
                 </div>
 
                 <div class="ace-slots">
@@ -110,6 +128,16 @@
                             {{ [slot.brand, slot.sku].filter(Boolean).join(' ') }}
                         </div>
                         <div class="ace-slot-actions">
+                            <v-btn
+                                v-if="hasRfidJobs(inst)"
+                                icon
+                                small
+                                :disabled="!canScanRfid(inst) || slot.status !== 'ready'"
+                                :title="`Scan RFID T${slot.tool}`"
+                                :aria-label="`Scan RFID T${slot.tool}`"
+                                @click="scanRfid(inst, slot.index)">
+                                <v-icon small>{{ mdiNfcVariant }}</v-icon>
+                            </v-btn>
                             <v-btn
                                 icon
                                 small
@@ -337,6 +365,60 @@ export default class AcePanel extends Mixins(BaseMixin) {
             !this.printerIsPrinting &&
             !this.manager.toolchange_in_progress
         )
+    }
+
+    hasRfidJobs(inst: AceInstanceState): boolean {
+        return Number(inst.firmware_features?.fa_rfid_scan_jobs) === 1
+    }
+
+    canScanRfid(inst: AceInstanceState): boolean {
+        const job = inst.rfid_job
+        return (
+            this.aceProOn &&
+            inst.connection_state === 'connected' &&
+            inst.status === 'ready' &&
+            !this.printerIsPrinting &&
+            this.$store.state.printer.print_stats?.state !== 'paused' &&
+            !this.manager.toolchange_in_progress &&
+            (this.manager.target_index ?? -1) < 0 &&
+            this.manager.current_index === -1 &&
+            this.manager.toolhead_sensor === false &&
+            this.manager.rdm_sensor === false &&
+            (inst.feed_assist_slot ?? -1) < 0 &&
+            !job?.pending_mask &&
+            !job?.active_slot_plus1
+        )
+    }
+
+    scanRfid(inst: AceInstanceState, slot?: number): void {
+        if (!this.canScanRfid(inst)) return
+        const selection = slot === undefined ? 'ALL=1' : `SLOT=${slot}`
+        this.send(`ACE_SCAN_RFID INSTANCE=${inst.instance} ${selection}`, `ace_rfid_scan_${inst.instance}`)
+    }
+
+    rfidJobSummary(inst: AceInstanceState): string {
+        const job = inst.rfid_job
+        if (!job) return ''
+        if (job.monitor_error) return job.monitor_error
+        if (job.active_slot_plus1) return `Scanning slot ${job.active_slot_plus1}`
+        if (job.pending_mask) return 'RFID scan queued'
+        if (!job.scan_id) return ''
+        const labels = [
+            [job.done_mask, 'finished'],
+            [job.no_tag_mask, 'no tag'],
+            [job.partial_mask, 'partial'],
+            [job.failed_mask, 'failed'],
+            [job.blocked_mask, 'blocked'],
+            [job.skipped_empty_mask, 'empty'],
+            [job.skipped_loaded_mask, 'loaded'],
+        ] as const
+        return labels
+            .filter(([mask]) => mask)
+            .map(([mask, label]) => {
+                const slots = [0, 1, 2, 3].filter((i) => (mask ?? 0) & (1 << i)).map((i) => i + 1)
+                return `${label}: ${slots.join(',')}`
+            })
+            .join(' ? ')
     }
 
     canLoad(slot: AceSlot): boolean {

@@ -26,6 +26,20 @@ export interface AceSlot {
     current?: number
 }
 
+export interface AceRfidJob {
+    scan_id?: number
+    pending_mask?: number
+    active_slot_plus1?: number
+    done_mask?: number
+    no_tag_mask?: number
+    partial_mask?: number
+    blocked_mask?: number
+    skipped_empty_mask?: number
+    skipped_loaded_mask?: number
+    failed_mask?: number
+    monitor_error?: string
+}
+
 export interface AceInstanceState {
     instance: number
     status: string
@@ -36,6 +50,8 @@ export interface AceInstanceState {
     humidity?: number
     dryer_status?: AceDryerStatus
     dryer?: AceDryerStatus // key used before the first device reply
+    firmware_features?: Record<string, number | string | boolean>
+    rfid_job?: AceRfidJob
     rfid_sync_enabled?: boolean
     feed_assist_slot?: number
     max_dryer_temperature?: number
